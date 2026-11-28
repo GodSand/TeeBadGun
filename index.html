@@ -328,7 +328,7 @@ const pairCost=(a,b)=>(a.lp===b.id||b.lp===a.id?100:0)+(a.par[b.id]||0)*3;
 // ข้อ 7: เจอคู่ตรงข้ามซ้ำ
 function oppCost(t1,t2){let c=0;for(const a of t1)for(const b of t2){c+=(a.opp[b.id]||0)*5;if(a.lo.includes(b.id))c+=12}return c}
 // ข้อ 6: ถ่วงฝีมือจาก %ชนะ ไม่ให้ทีมแข็งรวมกัน
-const bal=(t1,t2)=>S.settings.balance?Math.abs(rate(t1[0])+rate(t1[1])-rate(t2[0])-rate(t2[1]))*25:0;
+const bal=()=>0; // เอาการถ่วงฝีมือจาก % ชนะออกแล้ว
 const SPL=[[0,1,2,3],[0,2,1,3],[0,3,1,2]];
 const cnt=g=>S.players.filter(p=>p.active&&p.g===g).length;
 // ข้อ 2: AA vs AA / BB vs BB ได้เฉพาะเมื่อกลุ่มหนึ่งมากกว่าอีกกลุ่มตั้งแต่ 4 คน (คงที่)
@@ -485,14 +485,13 @@ function vSettings(){const s=S.settings,pm=s.scoreMode==='points';
   <p class="optl">2. เลือกคนลงสนามจากคิว</p><div class="opt pickopt">${Object.entries(PICKS).map(([k,[n,d]])=>`<button class="${pickOf()===k?'on':''}" data-act="pick" data-m="${k}"><b>${n}</b><span>${d}</span></button>`).join('')}</div>
   <div class="card step"><span>เตือนเมื่อเล่นนานเกิน (นาที)<br><small style="color:var(--mut)">ตัวจับเวลาบนสนามเปลี่ยนเป็นสีส้ม · 0 = ไม่เตือน</small></span><div><button class="round" data-act="tw" data-d="-5" aria-label="ลด">−</button><output>${s.timeWarn}</output><button class="round" data-act="tw" data-d="5" aria-label="เพิ่ม">+</button></div></div>
   <div class="card step"><span>จำนวนสนาม</span><div><button class="round" data-act="ct" data-d="-1" aria-label="ลด">−</button><output>${s.courts}</output><button class="round" data-act="ct" data-d="1" aria-label="เพิ่ม">+</button></div></div>
-  <div class="card step"><span>ถ่วงฝีมือจาก % ชนะ<br><small style="color:var(--mut)">ไม่ให้คนเก่งจับคู่กันจนชนะยาว</small></span><button class="sw ${s.balance?'on':''}" data-act="bal" aria-label="ถ่วงฝีมือ" aria-pressed="${s.balance}"></button></div>
   <div class="card"><details><summary>ระบบจัดคู่ทำงานอย่างไร</summary><ol>
   <li>แบ่งผู้เล่นเป็นกลุ่ม A และ B (ย้ายกลุ่มเองได้ในแท็บผู้เล่น ระบบไม่ย้ายให้)</li>
   <li>จับ A คู่กับ B เสมอ จะจัด AA vs AA หรือ BB vs BB ก็ต่อเมื่อกลุ่มหนึ่งมากกว่าอีกกลุ่มตั้งแต่ 4 คน (นับเฉพาะคนที่มาเล่น ไม่นับคนพัก) และไม่มีการจับ AA เจอ AB</li>
   <li>คนที่รอนานสุดได้ลงก่อน คิวเรียงตามเวลาออกจากสนาม</li>
   <li>ห้ามจับคู่ซ้ำกับคู่ล่าสุด และลดโอกาสคู่ที่เคยจับบ่อย</li>
   <li>ลดการเจอคู่ตรงข้ามซ้ำ โดยนับว่าแต่ละคนเคยเจอใครกี่ครั้ง</li>
-  <li>จำกัดจำนวนชนะติดในโหมดชนะ 2 เกมออก และถ่วงฝีมือให้สองฝั่งสูสี</li></ol></details></div>
+  <li>จำกัดจำนวนชนะติดในโหมดชนะ 2 เกมออก</li></ol></details></div>
   </div></details>
   <details class="card sect" data-sec="score" ${OPEN.score?'open':''}><summary><span><b>การนับคะแนน</b><small>${pm?'นับคะแนน · อันดับ 1 ได้ +'+s.topPts+' · ท้ายสุด −'+s.minusMax:'ไม่นับคะแนน ดูแค่ % ชนะ'}</small></span><svg class="chev" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="sbody">
   <div class="opt"><button class="${s.scoreMode==='points'?'on':''}" data-act="smode" data-m="points"><b>นับคะแนน</b><span>จบการแข่งขันแล้วให้คะแนนตามอันดับ % ชนะ รวมเป็นคะแนนสะสม</span></button><button class="${s.scoreMode==='plain'?'on':''}" data-act="smode" data-m="plain"><b>ไม่นับคะแนน</b><span>จับคู่ปกติ ดูแค่ % ชนะ เหมาะกับวันที่คนน้อย</span></button></div>
@@ -507,8 +506,6 @@ function vSettings(){const s=S.settings,pm=s.scoreMode==='points';
   <div class="card clr"><div><b>3. ล้างทั้งหมด</b><span>ล้างสกอร์ คะแนนสะสม ผลการแข่งขันที่ผ่านมา และผู้เล่น (การตั้งค่ายังอยู่)</span></div><button class="btn warn" data-act="wipe">ล้างทั้งหมด</button></div>
   </div></details>
   ${shareCard()}
-  <div class="card"><b>แนะนำแอปให้เพื่อน</b><p class="sub" style="margin:6px 0 0">ส่งลิงก์ให้ก๊วนอื่นที่สนใจ เปิดแล้วใช้ได้ทันที ฟรี ไม่ต้องโหลดจาก App Store</p><div class="shlink"><input readonly value="${APP_URL}" aria-label="ลิงก์แอป" onclick="this.select()"><button class="btn" data-act="appshare">ส่งลิงก์</button><button class="btn ghost" data-act="appcopy">คัดลอก</button></div></div>
-  <div class="card"><b>ติดตั้งเป็นแอปบนเครื่อง</b><p class="sub" style="margin:6px 0 0">${installHelp()}</p></div>
   <div class="card"><b>สำรอง / ย้ายข้อมูลไปเครื่องอื่น</b><p class="sub" style="margin:6px 0 12px">ส่งออกเป็นไฟล์หรือข้อความ แล้วนำเข้าที่อีกเครื่อง ใช้ได้ข้ามระบบ (iPhone ↔ Android ↔ คอมพิวเตอร์)</p>
   <div style="display:flex;flex-wrap:wrap;gap:10px"><button class="btn ghost" data-act="exp">บันทึกเป็นไฟล์</button><button class="btn ghost" data-act="expc">คัดลอกเป็นข้อความ</button><label class="btn ghost" style="display:inline-flex;align-items:center">นำเข้าจากไฟล์<input type="file" id="impf" accept=".json,application/json,text/plain" hidden></label><button class="btn ghost" data-act="impt">วางข้อความ</button></div>
   <textarea id="impbox" hidden placeholder="วางข้อความสำรองที่นี่ แล้วกด นำเข้า" style="width:100%;min-height:110px;margin-top:10px;font:14px monospace;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:10px"></textarea>
@@ -558,7 +555,6 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-act],[data
   else if(a==='mode'){s.mode=t.dataset.m;S.courts.forEach(c=>{c.stay=null;c.streak=0});commit()}
   else if(a==='ct'){snap();s.courts=Math.min(12,Math.max(1,s.courts+ +t.dataset.d));syncCourts();commit()}
   else if(a==='tw'){s.timeWarn=Math.min(60,Math.max(0,s.timeWarn+ +t.dataset.d));commit()}
-  else if(a==='bal'){s.balance=!s.balance;commit()}
   else if(a==='newday')ask('ล้างสกอร์และคู่ในสนาม? ผลวันนี้จะไม่ถูกบันทึก รายชื่อและคะแนนสะสมยังอยู่','ล้างสกอร์',()=>{snap();resetDay();commit();toast('ล้างสกอร์แล้ว กด “จัดคู่ลงสนาม” เพื่อเริ่ม')});
   else if(a==='wipeplayers')ask(`ลบรายชื่อผู้เล่นทั้งหมด ${S.players.length} คน? สกอร์วันนี้และคะแนนสะสมของทุกคนจะหายไปด้วย`,'ล้างชื่อ',()=>{snap();resetDay();S.players=[];delete S.sample;commit();toast('ล้างชื่อผู้เล่นแล้ว')});
   else if(a==='end'){if(!S.history.length){toast('ยังไม่มีเกมให้สรุป');return}const st=standings();ask(`จบการแข่งขันวันนี้ (${S.history.length} เกม)? ผลจะเก็บไว้ใน “การแข่งขันที่ผ่านมา”${st.on?' และรวมคะแนนเข้าคะแนนสะสม':''} แล้วเริ่มวันใหม่`,'จบการแข่งขัน',saveDay)}
@@ -612,11 +608,12 @@ async function doPush(){const room=shRoom();if(!room)return;if(pushing){again=tr
     setSt('+กำลังแชร์ · อัปเดตล่าสุด '+new Date().toLocaleTimeString('th-TH'))}
   catch(e){setSt(/PERMISSION|permission/.test(String(e))?'!เครื่องนี้ไม่มีสิทธิ์เขียนห้องนี้แล้ว กด “หยุดแชร์” แล้วเปิดลิงก์ใหม่':'!ส่งข้อมูลไม่สำเร็จ (ไม่มีเน็ต?) จะลองใหม่เมื่อมีการเปลี่ยนแปลง')}
   finally{pushing=false;if(again){again=false;schedPush()}}}
+const appShareHTML=()=>`<p class="optl" style="margin-top:18px;padding-top:14px;border-top:2px dashed var(--line)">แนะนำแอปให้ก๊วนอื่น</p><p class="sub" style="margin:0">ส่งลิงก์ให้ก๊วนอื่นที่สนใจ เปิดแล้วใช้ได้ทันที ฟรี ไม่ต้องโหลดจาก App Store</p><div class="shlink"><input readonly value="${APP_URL}" aria-label="ลิงก์แอป" onclick="this.select()"><button class="btn" data-act="appshare">ส่งลิงก์</button><button class="btn ghost" data-act="appcopy">คัดลอก</button></div>`;
 function shareCard(){const r=shRoom();
-  if(!FB)return `<div class="card"><b>แชร์ให้คนอื่นดู</b><p class="sub" style="margin:6px 0 0">ยังไม่ได้ตั้งค่า Firebase</p></div>`;
-  return `<div class="card"><b>แชร์ให้คนอื่นดู (ดูได้อย่างเดียว)</b><p class="sub" style="margin:6px 0 0">คนที่เปิดลิงก์จะเห็นสนาม คิว และสกอร์ของก๊วน “${esc(gName())}” ตรงกับเครื่องนี้แบบสด แต่แก้ไขอะไรไม่ได้ ต้องมีอินเทอร์เน็ตทั้งสองฝั่ง</p>
+  if(!FB)return `<div class="card"><b>แชร์</b>${appShareHTML()}</div>`;
+  return `<div class="card"><b>แชร์</b><p class="optl">ให้คนอื่นดูสนามแบบสด (ดูได้อย่างเดียว)</p><p class="sub" style="margin:0">คนที่เปิดลิงก์จะเห็นสนาม คิว และสกอร์ของก๊วน “${esc(gName())}” ตรงกับเครื่องนี้แบบสด แต่แก้ไขอะไรไม่ได้ ต้องมีอินเทอร์เน็ตทั้งสองฝั่ง</p>
   ${r?`<div class="shlink"><input readonly value="${esc(shLink(r))}" aria-label="ลิงก์สำหรับดู" onclick="this.select()"><button class="btn" data-act="shsend">ส่งลิงก์</button><button class="btn ghost" data-act="shcopy">คัดลอก</button><button class="btn ghost" data-act="shoff">หยุดแชร์</button></div><p id="shst" class="shst${shSt[0]==='!'?' err':shSt[0]==='+'?' ok':''}">${esc(shSt.replace(/^[!+]/,'')||'กำลังเชื่อมต่อ…')}</p>`
-  :`<div style="margin-top:12px"><button class="btn" data-act="shon">เปิดลิงก์สำหรับดู</button></div><p id="shst" class="shst err">${shSt[0]==='!'?esc(shSt.slice(1)):''}</p>`}</div>`}
+  :`<div style="margin-top:12px"><button class="btn" data-act="shon">เปิดลิงก์สำหรับดู</button></div><p id="shst" class="shst err">${shSt[0]==='!'?esc(shSt.slice(1)):''}</p>`}${appShareHTML()}</div>`}
 document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]');if(!t||VIEW)return;const a=t.dataset.act,r=shRoom();
   if(a==='shon'){t.disabled=true;t.textContent='กำลังเปิด…';
     try{const f=await fb();await me(f);G.share=G.share||{};G.share[G.cur]=rid();saveG();shSt='';render();await doPush();if(shSt[0]==='!')throw 0;toast('เปิดลิงก์แล้ว ส่งให้เพื่อนได้เลย')}
@@ -702,7 +699,7 @@ function helpHTML(){const D=demoS();
   const score=withD(D,()=>gpick(vScore(),'.scroll'));
   const groups=`<div class="card" style="max-width:none"><h2 style="margin:0 0 4px;font-size:20px">ก๊วน</h2><ul class="glist"><li class="cur"><button class="gopen"><b>ก๊วนหลัก</b><small>12 คน · ใช้อยู่</small></button><span class="acts"><button class="mini">แก้ชื่อ</button></span></li></ul><form class="add" style="margin-top:12px"><input value="ก๊วนวันพุธ"><button class="btn">สร้างก๊วน</button></form></div>`;
   const acct=`<div class="card" style="max-width:none"><b>บัญชี (ไม่บังคับ)</b><form class="afm"><input placeholder="ID (a-z 0-9 . _ -)"><input placeholder="รหัสผ่าน (6 ตัวขึ้นไป)"><div><button class="btn">เข้าสู่ระบบ</button><button class="btn ghost" type="button">สมัคร ID ใหม่</button></div></form></div>`;
-  const share=`<div class="card" style="max-width:none"><b>แชร์ให้คนอื่นดู (ดูได้อย่างเดียว)</b><div class="shlink"><input value="${APP_URL}?view=k3f8x2m9q1ab"><button class="btn">ส่งลิงก์</button><button class="btn ghost">คัดลอก</button><button class="btn ghost">หยุดแชร์</button></div><p class="shst ok">กำลังแชร์ · อัปเดตล่าสุด 20:15:04</p></div>`;
+  const share=`<div class="card" style="max-width:none"><b>แชร์</b><p class="optl">ให้คนอื่นดูสนามแบบสด (ดูได้อย่างเดียว)</p><div class="shlink"><input value="${APP_URL}?view=k3f8x2m9q1ab"><button class="btn">ส่งลิงก์</button><button class="btn ghost">คัดลอก</button><button class="btn ghost">หยุดแชร์</button></div><p class="shst ok">กำลังแชร์ · อัปเดตล่าสุด 20:15:04</p></div>`;
   const vbarH=`<div class="vbar" style="position:static;border-radius:12px"><i class="dot on"></i><span><b>ดูอย่างเดียว</b> · ก๊วนหลัก · อัปเดต 20:15:04</span><button type="button">ออก</button></div>`;
   const topH=`<header class="top" style="position:static;border-radius:12px;border:2.5px solid #111"><div class="brand"><span class="gbtn">ก๊วนหลัก ▾</span></div><button class="btn endb">จบการแข่งขัน</button><button class="btn icon">?</button><button class="btn icon">↶</button></header>`;
   const confirmH=`<div class="card" style="max-width:none;box-shadow:6px 6px 0 #111"><p>สนาม 1: ${withD(D,()=>D.courts[0].t2.map(id=>P(id).name).join(' + '))} ชนะ?</p><div class="row" style="display:flex;gap:10px;justify-content:flex-end"><button class="btn ghost">ยกเลิก</button><button class="btn">บันทึกผล</button></div></div>`;
@@ -713,7 +710,7 @@ function helpHTML(){const D=demoS();
 <div><div class="gph"><div class="u">godsand.github.io/TeeBadGun</div><div class="sh"><div>คัดลอก</div><div class="gred">เพิ่มไปยังหน้าจอโฮม</div><div>พิมพ์</div></div></div>${gn(2)}<b>เพิ่มไปยังหน้าจอโฮม</b></div>
 <div><div class="gph" style="background:linear-gradient(#7fb6ff,#c9b8ff)"><div class="hm"><i></i><i></i><i></i><span class="gred"><img src="icon-192.png" alt=""></span><i></i><i></i></div></div>${gn(3)}เปิดจากไอคอน</div></div>
 <p><b>Android:</b> Chrome > ⋮ > ติดตั้งแอป · <b>คอม:</b> Chrome / Edge > ไอคอนติดตั้งท้ายแถบที่อยู่ · เปิดจาก LINE ให้เลือกเปิดใน Safari ก่อน</p>
-<p>ชวนก๊วนอื่นมาใช้: ตั้งค่า > <b>แนะนำแอปให้เพื่อน</b> > <b>ส่งลิงก์</b></p>
+<p>ชวนก๊วนอื่นมาใช้: ตั้งค่า > <b>แชร์</b> > แนะนำแอปให้ก๊วนอื่น > <b>ส่งลิงก์</b></p>
 <h3>2. สมัคร ID (สำหรับคนคุมสนาม)</h3><p class="lead">แท็บ ตั้งค่า การ์ดบนสุด · คนที่แค่ดูสนามไม่ต้องสมัคร</p>
 ${gx(acct,[['.afm input',1],['.afm input+input',2],['.afm .ghost',3]])}
 <ol><li>ID: a-z ตัวเลข <code>. _ -</code> ยาว 3–20 ตัว</li><li>รหัสผ่าน 6 ตัวขึ้นไป · <b>ลืมแล้วกู้คืนไม่ได้</b></li><li>ครั้งแรกกด <b>สมัคร ID ใหม่</b> · เครื่องอื่นกด <b>เข้าสู่ระบบ</b> แล้วเลือก <b>ใช้ข้อมูลในบัญชี</b></li></ol>
@@ -737,7 +734,7 @@ ${gx(score)}
 <h3>7. แยกก๊วน</h3><p class="lead">แต่ละก๊วนแยกผู้เล่น สกอร์ คะแนนสะสม และลิงก์แชร์ออกจากกัน</p>
 ${gx(groups,[['.gopen',1],['.add .btn',2]])}
 <ol><li>กดชื่อก๊วนมุมซ้ายบน เพื่อสลับก๊วน</li><li>พิมพ์ชื่อแล้วกด <b>สร้างก๊วน</b></li></ol>
-<h3>8. แชร์ให้คนอื่นดูสนามแบบสด</h3><p class="lead"><b>คนคุมสนาม:</b> ตั้งค่า > แชร์ให้คนอื่นดู > กด <b>เปิดลิงก์สำหรับดู</b></p>
+<h3>8. แชร์ให้คนอื่นดูสนามแบบสด</h3><p class="lead"><b>คนคุมสนาม:</b> ตั้งค่า > <b>แชร์</b> > กด <b>เปิดลิงก์สำหรับดู</b></p>
 ${gx(share,[['.shlink .btn',1],['.shlink .ghost+.ghost',2]])}
 <ol><li><b>ส่งลิงก์</b> เข้ากลุ่ม LINE</li><li><b>หยุดแชร์</b> ลิงก์เดิมใช้ไม่ได้อีก</li></ol>
 <p class="lead"><b>ผู้ชม:</b> แตะลิงก์ ไม่ต้องสมัคร เห็นสนามแบบสด แต่แก้ไขไม่ได้</p>
